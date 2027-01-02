@@ -21,6 +21,7 @@ import walkingkooka.net.header.HttpHeaderName;
 import walkingkooka.net.http.HttpEntity;
 import walkingkooka.net.http.server.HttpHandler;
 import walkingkooka.net.http.server.HttpHandlerContext;
+import walkingkooka.net.http.server.HttpResponseHttpServerException;
 import walkingkooka.reflect.PublicStaticHelper;
 import walkingkooka.text.LineEnding;
 import walkingkooka.tree.json.JsonNode;
@@ -36,7 +37,8 @@ public final class JsonHttpHandlers implements PublicStaticHelper {
     public final static HttpHeaderName<String> X_CONTENT_TYPE_NAME = HttpHeaderName.with("X-Content-Type-Name").stringValues();
 
     /**
-     * {@see JsonHttpRequestHttpResponseBiConsumer}
+     * Handles a JSON request. The handler may throw an {@link HttpResponseHttpServerException}
+     * to return a status such as 404 and an optional entity without invoking the post-processor.
      */
     public static <C extends HttpHandlerContext> HttpHandler<C> json(final BiFunction<JsonNode, C, JsonNode> handler,
                                                                      final BiFunction<HttpEntity, C, HttpEntity> post,

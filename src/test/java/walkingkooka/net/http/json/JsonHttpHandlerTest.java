@@ -36,11 +36,13 @@ import walkingkooka.net.http.server.HttpHandlerTesting2;
 import walkingkooka.net.http.server.HttpRequest;
 import walkingkooka.net.http.server.HttpRequests;
 import walkingkooka.net.http.server.HttpResponse;
+import walkingkooka.net.http.server.HttpResponseHttpServerException;
 import walkingkooka.net.http.server.HttpResponses;
 import walkingkooka.text.HasLineEndingTesting;
 import walkingkooka.tree.json.JsonNode;
 import walkingkooka.tree.json.JsonPropertyName;
 
+import java.util.Optional;
 import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -234,6 +236,55 @@ public final class JsonHttpHandlerTest implements HttpHandlerTesting2<JsonHttpHa
                     ).setBodyText(INPUT.toString())
                     .setContentLength()
             ),
+            expected
+        );
+    }
+
+    @Test
+    public void testHandleNotFound() {
+        this.handleExceptionAndCheck(
+            new HttpResponseHttpServerException(
+                HttpStatusCode.NOT_FOUND.status(),
+                HttpResponseHttpServerException.NO_ENTITY
+            )
+        );
+    }
+
+    @Test
+    public void testHandleExceptionWithEntity() {
+        this.handleExceptionAndCheck(
+            new HttpResponseHttpServerException(
+                HttpStatusCode.CONFLICT.setMessage("Already exists"),
+                Optional.of(
+                    HttpEntity.EMPTY
+                        .setBodyText("Duplicate")
+                        .setContentLength()
+                )
+            )
+        );
+    }
+
+    private void handleExceptionAndCheck(final HttpResponseHttpServerException exception) {
+        final HttpResponse expected = HttpResponses.recording();
+
+        expected.setVersion(HTTP_PROTOCOL_VERSION);
+        expected.setStatus(exception.status());
+        expected.setEntity(exception.entity().orElse(HttpEntity.EMPTY));
+
+        this.handleAndCheck(
+            JsonHttpHandler.with(
+                (final JsonNode input, final FakeHttpHandlerContext context) -> {
+                    throw exception;
+                },
+                POST,
+                LINE_ENDING
+            ),
+            this.request(
+                HttpEntity.EMPTY
+                    .setBodyText(INPUT.toString())
+                    .setContentLength()
+            ),
+            new FakeHttpHandlerContext(),
             expected
         );
     }

@@ -28,6 +28,7 @@ import walkingkooka.net.http.server.HttpHandler;
 import walkingkooka.net.http.server.HttpHandlerContext;
 import walkingkooka.net.http.server.HttpRequest;
 import walkingkooka.net.http.server.HttpResponse;
+import walkingkooka.net.http.server.HttpResponseHttpServerException;
 import walkingkooka.text.LineEnding;
 import walkingkooka.tree.json.JsonNode;
 
@@ -88,10 +89,18 @@ final class JsonHttpHandler<C extends HttpHandlerContext> implements HttpHandler
             }
 
             if (null != json) {
-                final JsonNode output = this.handler.apply(
-                    json,
-                    context
-                );
+                final JsonNode output;
+                try {
+                    output = this.handler.apply(
+                        json,
+                        context
+                    );
+                } catch (final HttpResponseHttpServerException exception) {
+                    response.setVersion(request.protocolVersion());
+                    response.setStatus(exception.status());
+                    response.setEntity(exception.entity().orElse(HttpEntity.EMPTY));
+                    return;
+                }
 
                 final HttpStatusCode statusCode;
                 final HttpEntity entity;
